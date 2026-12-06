@@ -1,129 +1,102 @@
 # Football Match Prediction & Probability Calibration Engine
 
-An end-to-end machine learning project for predicting football match outcomes using historical match data, team strength ratings, statistical modelling and probability calibration.
+An end-to-end machine learning project to predict football match outcomes using historical match data, team strength ratings, statistical modelling, and probability calibration.
 
-**Current status:** Data exploration and preprocessing completed. Elo rating engine is the next development milestone.
+The goal is not just to predict whether a team wins, draws, or loses, but to estimate meaningful probabilities for all three outcomes and evaluate how reliable those probabilities are.
 
-## 1. Project Overview
+## Project Objectives
 
-The objective is to develop a football match prediction system that estimates the probabilities of three possible outcomes:
+- Predict match outcomes: Home Win, Draw, and Away Win (1X2).
+- Build an Elo rating system from scratch.
+- Explore statistical goal-modelling approaches, including Poisson models.
+- Compare machine learning models such as Logistic Regression and Random Forest.
+- Evaluate predictions using Log Loss, Brier Score, and Ranked Probability Score.
+- Investigate probability calibration and reliability diagrams.
+- Use chronological validation to avoid future-data leakage.
 
-- **H:** Home win
-- **D:** Draw
-- **A:** Away win
+## Dataset
 
-Rather than focusing only on prediction accuracy, the project aims to produce reliable probabilities and evaluate their quality using appropriate statistical metrics.
+**World Football Database: Historical Match Results**
 
-## 2. Dataset
+- Author: Matt Crawford
+- Source: [Hugging Face Dataset](https://huggingface.co/datasets/mattcrawford/world-football-match-results)
+- License: CC BY 4.0
+- Dataset DOI: [10.5281/zenodo.24420784](https://doi.org/10.5281/zenodo.24420784)
 
-**Dataset:** World Football Database – Historical Match Results  
-**Author:** Matt Crawford  
-**Source:** https://huggingface.co/datasets/mattcrawford/world-football-match-results  
-**License:** CC BY 4.0  
-**DOI:** 10.5281/zenodo.24420784
+This project currently focuses on the **English National League**.
 
-The original dataset contains historical football results across multiple competitions.
+### Processed Dataset Snapshot
 
-### Selected Competition
-
-English National League
-
-- Historical coverage: 2005–06 to 2025–26
-- Original records: 10,963 matches
-- Dated records retained: 10,955 matches
-- Competitions selected: 1
-
-Eight matches with missing dates were excluded from the initial chronological modelling dataset.
-
-## 3. Exploratory Data Analysis
-
-Initial analysis examined:
-
-- Competition-wise match distribution
-- Historical season coverage
-- Number of participating teams per season
-- Missing values
-- Duplicate match identifiers
-- Duplicate fixtures
-- Invalid scores
-- Match outcome distribution
-
-### Season Coverage
-
-Most National League seasons have the expected number of matches for their participating teams.
-
-For a double round-robin format:
-
-Expected matches = N × (N − 1)
-
-where N represents the number of participating teams.
-
-Two seasons showed incomplete match-count coverage:
-
-- 2019–20: 451 of 552 expected matches (81.70%)
-- 2025–26: 296 of 552 expected matches (53.62%)
-
-The 2025–26 season will be excluded from the initial modelling experiment.
-
-## 4. Initial Data Quality Findings
-
-| Check | Result |
+| Property | Value |
 |---|---:|
-| Duplicate match IDs | 0 |
-| Duplicate date-fixture combinations | 0 |
-| Invalid scores | 0 |
-| Same-team fixtures | 0 |
-| Missing National League dates | 8 |
+| Competition | English National League |
+| Seasons covered | 2005–06 to 2025–26 |
+| Dated matches retained | 10,955 |
+| Earliest retained match | 13 August 2005 |
+| Latest retained match | 30 December 2025 |
+| Missing-date records excluded | 8 |
 
-## 5. Target Variable
+The 2025–26 season is incomplete in this snapshot and will not be treated as a complete season.
 
-A three-class target variable named `result` was created using full-time goals.
+Dataset attribution: Matt Crawford, World Football Database. Licensed under CC BY 4.0.
+
+## Data Exploration & Preparation
+
+The initial data investigation included:
+
+- Inspecting dataset dimensions, columns, data types, and missing values.
+- Analysing competition coverage and season-wise match counts.
+- Examining the number of unique teams per season.
+- Checking season completeness.
+- Identifying missing match dates.
+- Checking duplicate match IDs and duplicate fixtures.
+- Validating match scores and home/away team consistency.
+- Creating the target variable from full-time scores.
+
+### Target Variable
+
+The prediction target is derived from the final match score:
 
 | Condition | Label |
 |---|---|
-| Home goals > Away goals | H |
-| Home goals = Away goals | D |
-| Home goals < Away goals | A |
+| Home goals > Away goals | H — Home Win |
+| Home goals = Away goals | D — Draw |
+| Home goals < Away goals | A — Away Win |
 
-### Initial Outcome Distribution
+### Processed Outcome Distribution
 
 | Outcome | Matches |
 |---|---:|
-| Home wins | 4,727 |
-| Away wins | 3,411 |
-| Draws | 2,817 |
-| Total | 10,955 |
+| Home Win | 4,727 |
+| Away Win | 3,411 |
+| Draw | 2,817 |
+| **Total** | **10,955** |
 
-Home wins account for approximately 43.16% of the dated matches.
+## Planned Modelling Approaches
 
-This provides an initial majority-class baseline for later comparison.
-
-## 6. Planned Modelling Approach
-
-The following models and methods are planned:
+The following approaches are planned; they have not yet been implemented or evaluated.
 
 1. Historical outcome-frequency baseline
-2. Elo rating system implemented from scratch
-3. Poisson goals model
+2. Elo rating system
+3. Poisson goal model
 4. Logistic Regression
 5. Random Forest
-6. Probability calibration
 
-### Evaluation Metrics
+## Evaluation Strategy
 
-- Accuracy
-- Multiclass Log Loss
+Model evaluation will prioritise probability quality rather than accuracy alone.
+
+Planned metrics:
+
+- Log Loss
 - Multiclass Brier Score
-- Ranked Probability Score
+- Ranked Probability Score (RPS)
 - Reliability diagrams
+- Calibration analysis
 
-### Validation Strategy
+Validation will follow chronological, walk-forward evaluation. Features will use only information available before each match.
 
-Chronological, expanding-window validation will be used to prevent future information from leaking into past predictions.
-
-Calibration will be fitted using data separate from model training and final testing.
-
-## 7. Project Structure
+## Project Structure
 
 ```text
 football-prediction-engine/
@@ -131,65 +104,62 @@ football-prediction-engine/
 ├── data/
 │   ├── raw/
 │   └── processed/
-│       └── national_league.csv
 │
 ├── notebooks/
 │
 ├── src/
-│   ├── inspect_data.py
 │   ├── competition_analysis.py
-│   ├── validate_matches.py
+│   ├── create_target.py
+│   ├── inspect_data.py
 │   ├── investigate_missing_dates.py
-│   └── create_target.py
+│   └── validate_matches.py
 │
 ├── models/
 ├── reports/
 ├── app/
 ├── tests/
 │
-├── requirements.txt
-└── README.md
+├── .gitignore
+└── readme.MD
 ```
 
-## 8. Current Progress
-
-- [x] Project environment setup
-- [x] Dataset acquisition
-- [x] Exploratory data analysis
-- [x] Competition selection
-- [x] Season coverage analysis
-- [x] Data quality checks
-- [x] Missing-date investigation
-- [x] Target variable creation
-- [x] Processed dataset saved
-- [ ] Elo rating engine
-- [ ] Poisson model
-- [ ] Machine learning models
-- [ ] Chronological model evaluation
-- [ ] Probability calibration
-- [ ] Streamlit dashboard
-- [ ] Final documentation and testing
-
-## 9. Technology Stack
+## Tech Stack
 
 - Python
 - Pandas
 - NumPy
-- SciPy
 - Scikit-learn
+- SciPy
 - Matplotlib
 - Seaborn
 - Streamlit
 - Git and GitHub
 
-## 10. Reproducibility and Data Attribution
+## Current Progress
 
-The original dataset is distributed under CC BY 4.0. Appropriate attribution must be retained when using or redistributing the dataset.
+- [x] Python environment setup
+- [x] Dataset acquisition
+- [x] Initial exploratory data analysis
+- [x] Competition selection
+- [x] Season coverage analysis
+- [x] Missing-date investigation
+- [x] Match validation
+- [x] Target variable creation
+- [x] Initial GitHub publication
+- [ ] Elo rating engine
+- [ ] Poisson model
+- [ ] Machine learning models
+- [ ] Walk-forward evaluation
+- [ ] Probability calibration
+- [ ] Streamlit dashboard
+- [ ] Final documentation and model report
 
-Attribution: Matt Crawford, World Football Database. DOI: 10.5281/zenodo.24420784.
+## Project Philosophy
 
-Raw and processed datasets should not be committed to GitHub without first reviewing their licensing and repository-size implications. The project should document how to obtain the source data.
+The focus is on building a reproducible and statistically sound prediction pipeline.
+
+No model performance claims will be made before proper chronological testing. Probability estimates will be evaluated for both predictive quality and calibration.
 
 ---
 
-*This project is under active development. Model performance and prediction results will be added only after implementation and chronological evaluation.*
+**Status:** Data preparation completed. Modelling phase upcoming.
