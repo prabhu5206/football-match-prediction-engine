@@ -19,8 +19,3 @@ def update_match_ratings(home_rating, away_rating, home_result, k=20, home_advan
     away_new = update_rating(away_rating, 1 - expected_home, 1 - home_result, k)
 
     return home_new, away_new
-
-home_new, away_new = update_match_ratings(1500, 1500, 1)
-
-print(home_new)
-print(away_new)
