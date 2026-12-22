@@ -4,6 +4,10 @@ import numpy as np
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.calibration import calibration_curve
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.preprocessing import label_binarize
+from sklearn.frozen import FrozenEstimator
+from sklearn.metrics import log_loss
 import matplotlib.pyplot as plt
 
 # Load dataset
@@ -130,3 +134,98 @@ for i, outcome in enumerate(classes):
     ece = calculate_ece(actual, predicted)
 
     print(f"{outcome} ECE: {ece:.4f}")
+# Inspect chronological calibration split
+
+calibration_fit_df = val_df[
+    val_df["date"] <= "2021-06-30"
+]
+
+calibration_eval_df = val_df[
+    val_df["date"] > "2021-06-30"
+]
+
+print("\nCALIBRATION DATA SPLIT")
+
+print("Calibration fitting matches:", len(calibration_fit_df))
+print("Calibration evaluation matches:", len(calibration_eval_df))
+
+print(
+    "Fit period:",
+    calibration_fit_df["date"].min(),
+    "to",
+    calibration_fit_df["date"].max()
+)
+
+print(
+    "Evaluation period:",
+    calibration_eval_df["date"].min(),
+    "to",
+    calibration_eval_df["date"].max()
+)
+print("\nCALIBRATION FIT CLASS DISTRIBUTION")
+
+print(calibration_fit_df["result"].value_counts())
+
+print("\nCALIBRATION EVALUATION CLASS DISTRIBUTION")
+
+print(calibration_eval_df["result"].value_counts())
+# Prepare calibration fitting data
+
+X_cal = calibration_fit_df[["elo_difference"]]
+y_cal = calibration_fit_df["result"]
+
+# Prepare calibration evaluation data
+
+X_eval = calibration_eval_df[["elo_difference"]]
+y_eval = calibration_eval_df["result"]
+
+# Create isotonic calibrated model
+
+sigmoid_model = CalibratedClassifierCV(
+    estimator=FrozenEstimator(model),
+    method="sigmoid"
+)
+
+# Fit calibrator using calibration fitting data
+
+sigmoid_model.fit(X_cal, y_cal)
+
+# Generate calibrated probabilities
+
+sigmoid_probabilities = sigmoid_model.predict_proba(X_eval)
+
+# Generate original model probabilities on the same evaluation data
+
+original_probabilities = model.predict_proba(X_eval)
+
+# Compare Log Loss
+
+print("\nSIGMOID CALIBRATION RESULTS")
+
+print(
+    "Original Log Loss:",
+    log_loss(y_eval, original_probabilities, labels=model.classes_)
+)
+
+print(
+    "Sigmoid Log Loss:",
+    log_loss(y_eval, sigmoid_probabilities, labels=model.classes_)
+)
+from sklearn.preprocessing import label_binarize
+
+y_eval_binary = label_binarize(
+    y_eval,
+    classes=model.classes_
+)
+
+original_brier = np.mean(
+    np.sum((original_probabilities - y_eval_binary) ** 2, axis=1)
+)
+
+calibrated_brier = np.mean(
+    np.sum((sigmoid_probabilities - y_eval_binary) ** 2, axis=1)
+)
+
+print("\nBRIER SCORE COMPARISON")
+print("Original:", original_brier)
+print("Calibrated:", calibrated_brier)
