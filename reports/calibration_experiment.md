@@ -69,3 +69,34 @@ Evaluation metrics were calculated on the same 503 chronological evaluation matc
 For the current experiment, the original Logistic Regression model achieved the best Log Loss and Brier Score.
 
 Further experimentation is required before selecting the final model. The next steps include improving the evaluation workflow, investigating calibration behaviour, and eventually evaluating the selected model on the untouched final test dataset.
+## 9. Further Calibration Diagnostics
+
+A unified comparison was conducted across the original,
+sigmoid-calibrated, and isotonic-calibrated models.
+
+| Model | Log Loss | Brier Score | Accuracy | Mean Class ECE |
+|---|---:|---:|---:|---:|
+| Original | 1.004435 | 0.598964 | 50.89% | 0.044798 |
+| Sigmoid | 1.007505 | 0.600312 | 52.09% | 0.046550 |
+| Isotonic | 1.270390 | 0.602877 | 52.29% | 0.041824 |
+
+### Probability diagnostics
+
+Isotonic calibration assigned a probability of zero to the
+actual outcome in four evaluation matches.
+
+Original and sigmoid calibration produced no zero-probability
+estimates for actual outcomes.
+
+This demonstrates a weakness in isotonic's probability
+estimates on this evaluation dataset. The relatively small
+calibration fitting dataset of 426 matches may contribute
+to this behaviour.
+
+### Conclusion
+
+The original Logistic Regression model remains the preferred
+model based on Log Loss and Brier Score.
+
+Sigmoid and isotonic calibration are retained as experimental
+comparisons. The final test dataset remains untouched.
